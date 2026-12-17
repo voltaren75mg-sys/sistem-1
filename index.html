@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Jadual Tugas Jururawat — Hospital Baling</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- HEADER UTAMA SISTEM -->
+    <header class="topbar no-print">
+      <div class="topbar-brand">
+        <div class="hospital-crest" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="10" fill="url(#hbGrad)" />
+            <path d="M20 9v22M9 20h22" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" />
+            <circle cx="31" cy="9" r="3.5" fill="#FACC15" />
+            <defs>
+              <linearGradient id="hbGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#0F766E" />
+                <stop offset="1" stop-color="#0F3D5E" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-kicker">KEMENTERIAN KESIHATAN MALAYSIA • KEDAH</div>
+          <h1 class="brand-title">Sistem Jadual Tugas Jururawat — Hospital Baling</h1>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="control-group">
+          <label for="wardSelect">Wad / Unit</label>
+          <select id="wardSelect" aria-label="Pilih Wad atau Unit">
+            <option value="Wad 4A — Perubatan Lelaki">Wad 4A — Perubatan Lelaki</option>
+            <option value="Wad 4B — Perubatan Perempuan">Wad 4B — Perubatan Perempuan</option>
+            <option value="Wad 5 — Pembedahan & Ortopedik">Wad 5 — Pembedahan &amp; Ortopedik</option>
+            <option value="Wad 3 — Pediatrik">Wad 3 — Pediatrik</option>
+            <option value="Wad 2 — Obstetrik & Bersalin">Wad 2 — Obstetrik &amp; Bersalin</option>
+            <option value="Jabatan Kecemasan & Trauma">Jabatan Kecemasan &amp; Trauma</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="monthInput">Bulan</label>
+          <input type="month" id="monthInput" aria-label="Pilih Bulan Jadual" />
+        </div>
+
+        <div class="control-group">
+          <label for="cycleSelect">Tempoh Jadual</label>
+          <select id="cycleSelect" aria-label="Pilih Tempoh Tarikh">
+            <option value="1-15">1hb – 15hb (Separuh Pertama)</option>
+            <option value="16-end">16hb – Akhir Bulan</option>
+          </select>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-primary" id="btnAutoGenerate" title="Jana jadual automatik ikut kuota 4 Pagi, 4 Petang, 3 Malam (2 hari) & Oncall">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1M5.6 18.4l2.1-2.1m8.6-8.6l2.1-2.1" stroke-linecap="round"/></svg>
+            <span>Auto-Jana Jadual</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="btnUndo" disabled title="Undur perubahan terakhir">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11" stroke-linecap="round"/></svg>
+            <span>Undur</span>
+          </button>
+          <button type="button" class="btn btn-outline" id="btnExportCsv" title="Muat turun fail CSV untuk dibuka dalam Microsoft Excel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Eksport Excel</span>
+          </button>
+          <button type="button" class="btn btn-dark" id="btnPrint" title="Cetak jadual atau simpan sebagai PDF berwarna">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span>Cetak / PDF</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- NAVIGASI TAB -->
+    <nav class="tab-bar no-print" aria-label="Bahagian Sistem">
+      <button type="button" class="tab-btn active" data-tab="roster">
+        <span class="tab-icon">📋</span>
+        <span>Jadual Tugas (<span class="js-cycle-label">1hb – 15hb</span>)</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="oncall">
+        <span class="tab-icon">📞</span>
+        <span>Penggiliran Oncall</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="staff">
+        <span class="tab-icon">👩‍⚕️</span>
+        <span>Senarai Jururawat</span>
+        <span class="tab-count" id="tabStaffCount">18</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="settings">
+        <span class="tab-icon">⚙️</span>
+        <span>Tetapan Wad &amp; Templat</span>
+      </button>
+      <div class="tab-status" id="saveStatus">
+        <span class="status-dot"></span>
+        <span>Disimpan automatik</span>
+      </div>
+    </nav>
+
+    <!-- HEADER KHAS CETAKAN (HANYA KELIHATAN SEMASA CETAK / PDF) -->
+    <section class="print-header print-only">
+      <div class="print-header-left">
+        <div class="print-kkm">KEMENTERIAN KESIHATAN MALAYSIA • HOSPITAL BALING, KEDAH</div>
+        <h2 id="printTitle">JADUAL TUGAS HARIAN JURURAWAT &amp; PENGGILIRAN ONCALL</h2>
+        <div class="print-meta">
+          <span><strong>Wad / Unit:</strong> <span id="printWardName">-</span></span>
+          <span><strong>Tempoh:</strong> <span id="printPeriod">-</span></span>
+          <span><strong>Sasaran Syif Harian:</strong> Pagi (<span id="printQMorning">4</span>) • Petang (<span id="printQAfternoon">4</span>) • Malam (<span id="printQNight">3</span> — Blok 2 Hari)</span>
+        </div>
+      </div>
+      <div class="print-legend">
+        <span class="p-badge code-oc-p">OC-P: Oncall Pagi (Hijau)</span>
+        <span class="p-badge code-oc">OC: Oncall (Kuning)</span>
+        <span class="p-badge code-oc-m">OC-M: Oncall Malam (Oren)</span>
+        <span class="p-badge code-m">M: Malam 2 Hari (Biru)</span>
+        <span class="p-badge code-p">P: Pagi</span>
+        <span class="p-badge code-pt">PT: Petang</span>
+        <span class="p-badge code-off">OFF / LM: Rehat</span>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 1: JADUAL TUGAS UTAMA ==================== -->
+    <main class="main-content">
+      <section class="tab-panel active" id="tab-roster">
+        <!-- KAD RINGKASAN KPI -->
+        <div class="kpi-grid no-print">
+          <div class="kpi-card">
+            <div class="kpi-label">Jururawat Aktif</div>
+            <div class="kpi-value" id="kpiActiveStaff">18</div>
+            <div class="kpi-sub" id="kpiStaffBreakdown">Ketua Jururawat, JT &amp; JM</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Kuota Bertugas Harian</div>
+            <div class="kpi-value kpi-quotas">
+              <span class="q-pill">Pagi: <strong id="kpiTargetP">4</strong></span>
+              <span class="q-pill">Ptg: <strong id="kpiTargetPT">4</strong></span>
+              <span class="q-pill q-blue">Mlm: <strong id="kpiTargetM">3</strong></span>
+            </div>
+            <div class="kpi-sub">Staf malam dijadualkan 2 hari berturut-turut (Biru)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Pematuhan Jadual (<span class="js-cycle-label">1hb–15hb</span>)</div>
+            <div class="kpi-value" id="kpiCompliance">15 / 15 Hari</div>
+            <div class="kpi-sub" id="kpiComplianceSub">Semua hari menepati kuota 4 / 4 / 3</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Liputan Penggiliran Oncall</div>
+            <div class="kpi-value kpi-oncall-dots">
+              <span class="oc-summary-tag code-oc-p">Hijau: <strong id="kpiOcP">15</strong></span>
+              <span class="oc-summary-tag code-oc">Kuning: <strong id="kpiOc">15</strong></span>
+              <span class="oc-summary-tag code-oc-m">Oren: <strong id="kpiOcM">15</strong></span>
+            </div>
+            <div class="kpi-sub">Pagi (Hijau) • Oncall (Kuning) • Malam (Oren)</div>
+          </div>
+        </div>
+
+        <!-- PALET KOD WARNA & BERUS PANTAS -->
+        <div class="palette-panel no-print">
+          <div class="palette-header">
+            <div>
+              <strong>Pilih Kod Warna untuk Isi Jadual (Klik pada sel atau seret untuk melukis):</strong>
+              <span class="palette-hint">Klik kanan pada mana-mana sel untuk edit perincian, tambah nota, atau kunci sel.</span>
+            </div>
+            <div class="palette-toggles">
+              <label class="toggle-chip" title="Apabila aktif, klik kod Malam (Biru) akan mengisi 2 hari berturut-turut secara automatik">
+                <input type="checkbox" id="autoNightTwoDays" checked />
+                <span>Auto-isi Malam 2 Hari (Biru)</span>
+              </label>
+              <button type="button" class="btn btn-xs btn-outline" id="btnClearSchedule">Kosongkan Semua Sel</button>
+            </div>
+          </div>
+
+          <div class="palette-tools" id="paletteTools" role="radiogroup" aria-label="Kod Warna Tugasan">
+            <button type="button" class="tool-chip code-oc-p active" data-tool="OC-P">
+              <span class="swatch"></span>
+              <span class="tool-code">OC-P</span>
+              <span class="tool-name">Oncall Pagi (Hijau)</span>
+            </button>
+            <button type="button" class="tool-chip code-oc" data-tool="OC">
+              <span class="swatch"></span>
+              <span class="tool-code">OC</span>
+              <span class="tool-name">Oncall (Kuning)</span>
+            </button>
+            <button type="button" class="tool-chip code-oc-m" data-tool="OC-M">
+              <span class="swatch"></span>
+              <span class="tool-code">OC-M</span>
+              <span class="tool-name">Oncall Malam (Oren)</span>
+            </button>
+            <button type="button" class="tool-chip code-m" data-tool="M">
+              <span class="swatch"></span>
+              <span class="tool-code">M</span>
+              <span class="tool-name">Bertugas Malam 2 Hari (Biru)</span>
+            </button>
+            <button type="button" class="tool-chip code-p" data-tool="P">
+              <span class="swatch"></span>
+              <span class="tool-code">P</span>
+              <span class="tool-name">Bertugas Pagi (4 org)</span>
+            </button>
+            <button type="button" class="tool-chip code-pt" data-tool="PT">
+              <span class="swatch"></span>
+              <span class="tool-code">PT</span>
+              <span class="tool-name">Bertugas Petang (4 org)</span>
+            </button>
+            <button type="button" class="tool-chip code-off" data-tool="OFF">
+              <span class="swatch"></span>
+              <span class="tool-code">OFF</span>
+              <span class="tool-name">Rehat / Lepas Malam</span>
+            </button>
+            <button type="button" class="tool-chip code-ct" data-tool="CT">
+              <span class="swatch"></span>
+              <span class="tool-code">CT</span>
+              <span class="tool-name">Cuti / MC / Kursus</span>
+            </button>
+            <button type="button" class="tool-chip tool-inspect" data-tool="INSPECT">
+              <span class="tool-code">✏️</span>
+              <span class="tool-name">Mod Edit Perincian</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- JADUAL MATRIKS UTAMA (1HB - 15HB + KOLUM ONCALL PENGGILIRAN) -->
+        <div class="roster-card">
+          <div class="roster-card-bar no-print">
+            <div class="roster-title-wrap">
+              <h2 id="rosterHeading">Jadual Tugas Jururawat: 1hb – 15hb</h2>
+              <span class="roster-subtitle" id="rosterSubheading">Hospital Baling • Wad 4A — Perubatan Lelaki</span>
+            </div>
+            <div class="roster-Legend-compact">
+              <span class="mini-legend code-oc-p">Hijau: OC Pagi</span>
+              <span class="mini-legend code-oc">Kuning: Oncall</span>
+              <span class="mini-legend code-oc-m">Oren: OC Malam</span>
+              <span class="mini-legend code-m">Biru: Malam 2 Hari</span>
+            </div>
+          </div>
+
+          <div class="table-scroll" id="rosterTableWrap">
+            <table class="roster-table" id="rosterTable">
+              <thead id="rosterThead"></thead>
+              <tbody id="rosterTbody"></tbody>
+              <tfoot id="rosterTfoot"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- PANEL SEMAKAN PEMATUHAN & AMARAN -->
+        <div class="compliance-panel no-print" id="compliancePanel">
+          <div class="compliance-head">
+            <h3>Semakan Pematuhan Kuota &amp; Peraturan Syif</h3>
+            <span class="compliance-pill" id="complianceBadge">Mematuhi Semua Peraturan</span>
+          </div>
+          <div class="compliance-list" id="complianceList"></div>
+        </div>
+
+        <!-- FOOTER TANDATANGAN CETAKAN -->
+        <section class="print-signatures print-only">
+          <div class="sig-box">
+            <div class="sig-label">Disediakan oleh:</div>
+            <div class="sig-line"></div>
+            <div class="sig-name" id="printPreparedBy">Ketua Jururawat U32</div>
+            <div class="sig-role">Hospital Baling, Kedah</div>
+          </div>
+          <div class="sig-box">
+            <div class="sig-label">Disemak &amp; Disahkan oleh:</div>
+            <div class="sig-line"></div>
+            <div class="sig-name" id="printApprovedBy">Penyelia Jururawat (Matron)</div>
+            <div class="sig-role">Unit Kejururawatan, Hospital Baling</div>
+          </div>
+          <div class="sig-box">
+            <div class="sig-label">Tarikh Dikeluarkan:</div>
+            <div class="sig-line"></div>
+            <div class="sig-name" id="printGeneratedDate">-</div>
+            <div class="sig-role">Salinan Rasmi Wad</div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== TAB 2: PENGGILIRAN ONCALL ==================== -->
+      <section class="tab-panel" id="tab-oncall">
+        <div class="section-header">
+          <div>
+            <h2>Jadual Penggiliran Oncall Harian (<span class="js-cycle-label">1hb – 15hb</span>)</h2>
+            <p>Urus penggiliran Oncall Pagi (Hijau), Oncall (Kuning), dan Oncall Malam (Oren) secara telus dan adil untuk semua jururawat.</p>
+          </div>
+          <div class="section-actions">
+            <button type="button" class="btn btn-primary" id="btnRotateOncall">
+              <span>Putar Giliran Oncall Secara Adil</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="two-col-oncall">
+          <div class="card">
+            <div class="card-header">
+              <h3>Penugasan Oncall Mengikut Tarikh</h3>
+              <span class="badge-muted">Tukar terus melalui senarai pilihan</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table" id="oncallDailyTable">
+                <thead>
+                  <tr>
+                    <th>Tarikh</th>
+                    <th>Hari</th>
+                    <th class="th-green">Oncall Pagi (Hijau)</th>
+                    <th class="th-yellow">Oncall (Kuning)</th>
+                    <th class="th-orange">Oncall Malam (Oren)</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="oncallDailyTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Rekod Giliran &amp; Kekerapan Staf</h3>
+              <span class="badge-muted">Kesaksamaan penggiliran</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table" id="oncallFairnessTable">
+                <thead>
+                  <tr>
+                    <th>Giliran</th>
+                    <th>Nama Jururawat</th>
+                    <th>OC Pagi</th>
+                    <th>Oncall</th>
+                    <th>OC Malam</th>
+                    <th>Jumlah</th>
+                  </tr>
+                </thead>
+                <tbody id="oncallFairnessTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: SENARAI JURURAWAT ==================== -->
+      <section class="tab-panel" id="tab-staff">
+        <div class="section-header">
+          <div>
+            <h2>Senarai Jururawat &amp; Susunan Penggiliran</h2>
+            <p>Tambah, kemas kini maklumat, atau ubah susunan penggiliran jururawat yang bertugas di wad ini.</p>
+          </div>
+          <div class="section-actions">
+            <input type="search" id="staffSearchInput" class="search-input" placeholder="Cari nama, gred atau no. staf..." />
+            <button type="button" class="btn btn-primary" id="btnAddStaff">+ Tambah Jururawat</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-scroll">
+            <table class="data-table" id="staffTable">
+              <thead>
+                <tr>
+                  <th>Giliran</th>
+                  <th>No. Staf</th>
+                  <th>Nama Jururawat</th>
+                  <th>Jawatan &amp; Gred</th>
+                  <th>No. Telefon</th>
+                  <th>Kelayakan Oncall</th>
+                  <th>Status</th>
+                  <th>Tindakan</th>
+                </tr>
+              </thead>
+              <tbody id="staffTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: TETAPAN WAD & TEMPLAT ==================== -->
+      <section class="tab-panel" id="tab-settings">
+        <div class="section-header">
+          <div>
+            <h2>Tetapan Wad, Waktu Syif &amp; Templat Rasmi</h2>
+            <p>Sesuaikan kuota harian, waktu syif, hari rehat mingguan Negeri Kedah, dan sandaran data.</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <form class="card settings-card" id="settingsForm">
+            <h3>Kuota Harian &amp; Peraturan Syif</h3>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="setQuotaMorning">Staf Bertugas Pagi (orang/hari)</label>
+                <input type="number" id="setQuotaMorning" min="1" max="20" value="4" />
+              </div>
+              <div class="form-field">
+                <label for="setQuotaAfternoon">Staf Bertugas Petang (orang/hari)</label>
+                <input type="number" id="setQuotaAfternoon" min="1" max="20" value="4" />
+              </div>
+              <div class="form-field">
+                <label for="setQuotaNight">Staf Bertugas Malam (orang/hari)</label>
+                <input type="number" id="setQuotaNight" min="1" max="20" value="3" />
+              </div>
+              <div class="form-field">
+                <label for="setNightBlock">Tempoh Blok Malam Berturut-turut (hari)</label>
+                <input type="number" id="setNightBlock" min="1" max="5" value="2" />
+              </div>
+              <div class="form-field">
+                <label for="setWeekendMode">Hari Hujung Minggu (Sorotan Jadual)</label>
+                <select id="setWeekendMode">
+                  <option value="kedah">Jumaat &amp; Sabtu (Negeri Kedah)</option>
+                  <option value="national">Sabtu &amp; Ahad</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="setOncallMode">Kaedah Penugasan Oncall dalam Jadual</label>
+                <select id="setOncallMode">
+                  <option value="dedicated">Sel Khusus (Hijau / Kuning / Oren tersendiri)</option>
+                  <option value="overlay">Boleh digabung atas syif (cth: P + OC-P)</option>
+                </select>
+              </div>
+            </div>
+
+            <h3 class="mt-lg">Waktu Tugas &amp; Penandatangan Rasmi</h3>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="setTimeP">Waktu Syif Pagi (P)</label>
+                <input type="text" id="setTimeP" value="07:00 – 14:00 (7 jam)" />
+              </div>
+              <div class="form-field">
+                <label for="setTimePT">Waktu Syif Petang (PT)</label>
+                <input type="text" id="setTimePT" value="14:00 – 21:00 (7 jam)" />
+              </div>
+              <div class="form-field">
+                <label for="setTimeM">Waktu Syif Malam (M - Biru)</label>
+                <input type="text" id="setTimeM" value="21:00 – 07:00 (10 jam)" />
+              </div>
+              <div class="form-field">
+                <label for="setTimeOC">Waktu Rujukan Oncall (Hijau / Kuning / Oren)</label>
+                <input type="text" id="setTimeOC" value="Siap Sedia Atas Panggilan" />
+              </div>
+              <div class="form-field">
+                <label for="setPreparedBy">Nama Penyedia (Ketua Jururawat)</label>
+                <input type="text" id="setPreparedBy" value="KJ Norazlina binti Ahmad (U32)" />
+              </div>
+              <div class="form-field">
+                <label for="setApprovedBy">Nama Pengesah (Matron / Penyelia)</label>
+                <input type="text" id="setApprovedBy" value="PJ Hjh. Salmiah binti Hassan (U36)" />
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Simpan Tetapan</button>
+            </div>
+          </form>
+
+          <div class="card settings-card">
+            <h3>Sandaran Data &amp; Templat</h3>
+            <p class="text-muted">Semua perubahan jadual disimpan secara automatik dalam pelayar anda. Anda boleh memuat turun fail sandaran JSON untuk dikongsi dengan rakan sekerja atau berpindah komputer.</p>
+
+            <div class="backup-actions">
+              <button type="button" class="btn btn-outline" id="btnExportJson">Muat Turun Sandaran (.json)</button>
+              <label class="btn btn-outline file-btn">
+                <span>Muat Naik Sandaran (.json)</span>
+                <input type="file" id="inputImportJson" accept=".json" hidden />
+              </label>
+              <button type="button" class="btn btn-danger-outline" id="btnResetDemo">Set Semula Templat Asal Hospital Baling</button>
+            </div>
+
+            <div class="guide-box">
+              <h4>Panduan Ringkas Kod Warna Templat</h4>
+              <ul>
+                <li><span class="mini-legend code-oc-p">Hijau (OC-P)</span> — Oncall Pagi (penggiliran siap sedia pagi).</li>
+                <li><span class="mini-legend code-oc">Kuning (OC)</span> — Oncall (penggiliran oncall umum / petang).</li>
+                <li><span class="mini-legend code-oc-m">Oren (OC-M)</span> — Oncall Malam (penggiliran malam).</li>
+                <li><span class="mini-legend code-m">Biru (M)</span> — Staf Bertugas Malam 2 Hari berturut-turut (3 org/hari).</li>
+                <li><span class="mini-legend code-p">P</span> — Staf Bertugas Pagi (4 org/hari) &amp; <span class="mini-legend code-pt">PT</span> — Bertugas Petang (4 org/hari).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL EDIT PERINCIAN SEL -->
+  <div class="modal-backdrop" id="cellModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-labelledby="cellModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="cellModalTitle">Edit Tugasan Harian</h3>
+          <p class="modal-sub" id="cellModalSub">-</p>
+        </div>
+        <button type="button" class="modal-close" data-close="cellModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="cellForm">
+        <div class="modal-body">
+          <div class="form-field">
+            <label for="cellCodeSelect">Kod Tugasan Utama (Mengikut Warna)</label>
+            <select id="cellCodeSelect">
+              <option value="P">P — Bertugas Pagi (4 org/hari)</option>
+              <option value="PT">PT — Bertugas Petang (4 org/hari)</option>
+              <option value="M">M — Bertugas Malam 2 Hari (Warna Biru)</option>
+              <option value="OC-P">OC-P — Oncall Pagi (Warna Hijau)</option>
+              <option value="OC">OC — Oncall (Warna Kuning)</option>
+              <option value="OC-M">OC-M — Oncall Malam (Warna Oren)</option>
+              <option value="OFF">OFF — Rehat / Lepas Malam (LM)</option>
+              <option value="CT">CT — Cuti Rehat / MC / Kursus</option>
+              <option value="">(Kosongkan Sel)</option>
+            </select>
+          </div>
+
+          <div class="form-field" id="cellNightHelperWrap">
+            <label class="checkbox-row">
+              <input type="checkbox" id="cellFillTwoNights" checked />
+              <span>Isi automatik 2 hari berturut-turut untuk syif Malam (Biru)</span>
+            </label>
+          </div>
+
+          <div class="form-field">
+            <label for="cellOncallTagSelect">Tag Tambahan Oncall (Pilihan jika bertugas syif &amp; oncall serentak)</label>
+            <select id="cellOncallTagSelect">
+              <option value="">Tiada Tag Tambahan</option>
+              <option value="OC-P">+ OC-P (Oncall Pagi — Hijau)</option>
+              <option value="OC">+ OC (Oncall — Kuning)</option>
+              <option value="OC-M">+ OC-M (Oncall Malam — Oren)</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="cellNoteInput">Nota / Catatan Khas</label>
+            <input type="text" id="cellNoteInput" placeholder="Cth: Ganti syif Pn. Aini / Kursus ACLS / Lepas Malam" />
+          </div>
+
+          <div class="form-field">
+            <label class="checkbox-row">
+              <input type="checkbox" id="cellLockedInput" />
+              <span>Kunci sel ini (tidak akan ditimpa semasa Auto-Jana Jadual)</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="cellModal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Tugasan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH / EDIT JURURAWAT -->
+  <div class="modal-backdrop" id="staffModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-labelledby="staffModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="staffModalTitle">Tambah Jururawat Baharu</h3>
+          <p class="modal-sub">Maklumat staf untuk jadual tugas dan penggiliran oncall</p>
+        </div>
+        <button type="button" class="modal-close" data-close="staffModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="staffForm">
+        <input type="hidden" id="staffEditId" />
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="staffCodeInput">No. Staf / ID</label>
+              <input type="text" id="staffCodeInput" required placeholder="Cth: HB-J017" />
+            </div>
+            <div class="form-field">
+              <label for="staffGradeInput">Jawatan &amp; Gred</label>
+              <select id="staffGradeInput">
+                <option value="Ketua Jururawat U32">Ketua Jururawat U32</option>
+                <option value="Jururawat Terlatih U29" selected>Jururawat Terlatih U29</option>
+                <option value="Jururawat Terlatih U32 (KUP)">Jururawat Terlatih U32 (KUP)</option>
+                <option value="Jururawat Masyarakat U19">Jururawat Masyarakat U19</option>
+                <option value="Jururawat Masyarakat U24">Jururawat Masyarakat U24</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="staffNameInput">Nama Penuh Jururawat</label>
+            <input type="text" id="staffNameInput" required placeholder="Cth: SN Nurul Huda binti Zulkifli" />
+          </div>
+
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="staffPhoneInput">No. Telefon</label>
+              <input type="text" id="staffPhoneInput" placeholder="Cth: 013-4567890" />
+            </div>
+            <div class="form-field">
+              <label for="staffStatusInput">Status Tugas</label>
+              <select id="staffStatusInput">
+                <option value="aktif">Aktif Bertugas</option>
+                <option value="cuti_panjang">Cuti Panjang / Bersalin</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="checkbox-row">
+              <input type="checkbox" id="staffOncallEligible" checked />
+              <span>Layak dimasukkan dalam Penggiliran Oncall (Hijau / Kuning / Oren)</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="staffModal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Maklumat Staf</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFIKASI -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
